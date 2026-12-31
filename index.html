@@ -1758,7 +1758,7 @@ b.onpointerdown=()=>dispatchEvent(new KeyboardEvent("keydown",{key:k}));
 b.onpointerup=b.onpointercancel=b.onpointerleave=()=>dispatchEvent(new KeyboardEvent("keyup",{key:k}));document.body.append(b);});}
 // ===== GENJUTSU (registro: para criar outro, adicione uma entrada com build()) =====
 const GJ = (() => {
-  const LIST = { tsukuyomi: { key: "n", nome: "Tsukuyomi", range: 30, cast: .9, dur: 5, out: .8, cd: 20, build: redWorld } };
+  const LIST = { tsukuyomi: { key: "n", nome: "Tsukuyomi", range: Infinity, cast: .9, dur: 10, out: .8, cd: 1, build: redWorld } };
   const cds = new Map(), auras = [];
   let aiming = false, pick = null, ill = null, myCd = 0, last = performance.now();
   const keep = o => (o.userData.keep = true, o);
