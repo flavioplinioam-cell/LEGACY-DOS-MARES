@@ -435,8 +435,10 @@ const state = {
 let hakiOn = false, combo = 0, comboTimer = 0;
 
 function recalcMax() {
+  state.level = Math.min(3250, state.level);
+  if (state.level >= 3250) { for (const k of ["melee","defense","sword","fruit"]) state.stats[k] = 3250; state.points = 0; state.xp = 0; }
   state.maxHp = 100 + (state.stats.defense - 1) * 20 + (state.level - 1) * 10;
-  state.maxHp = Math.min(50000, state.maxHp); state.level = Math.min(3250, state.level);
+  state.maxHp = Math.min(50000, state.maxHp); 
   for (const k in state.stats) state.stats[k] = Math.min(3250, state.stats[k]);
   state.hp = Math.min(state.hp, state.maxHp);
 }
@@ -631,6 +633,27 @@ function dress(ch, hair, a, b) {
   for (const l of [ch.legL, ch.legR]) l.children[0].material = new THREE.MeshLambertMaterial({ map: jeans });
 }
 dress(hero, 0x1c1c24, "#2574b8", "#ffd454");
+// ===== boneco principal detalhado =====
+{const g=hero.g,torso=g.children[0],head=g.children[2],skin=head.material,cloth=hero.clothMat;
+g.children.slice(-2).forEach(o=>g.remove(o)); // rosto e cabelo antigos
+head.clear();head.geometry=new THREE.SphereGeometry(.36,32,24);head.scale.set(1,1.08,1);
+hero.skinMat=skin;hero.face=[];hero.hair=[];
+const M=(c,me=0)=>new THREE.MeshStandardMaterial({color:c,roughness:me?.35:.75,metalness:me});
+const add=(p,geo,mt,x,y,z)=>{const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;},B=(a,b,c)=>new THREE.BoxGeometry(a,b,c),S=r=>new THREE.SphereGeometry(r,14,10),C=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,18);
+torso.geometry=C(.46,.36,1.08);torso.geometry.rotateY(Math.PI);torso.geometry.scale(1,1,.6);
+const hair=M(0x1c1c24),white=M(0xffffff),iris=M(0x2a5d8f),dark=M(0x15151a),lip=M(0x9a4a3c),leather=M(0x3a2418),gold=M(0xffd454,.8);
+for(const x of [-.13,.13]){const f=hero.face;add(g,S(.065),white,x,2.31,.315).scale.set(1.2,.85,.5);add(g,S(.036),iris,x,2.31,.348).scale.z=.5;add(g,S(.017),dark,x,2.31,.365);const b=add(g,B(.16,.035,.04),hair,x,2.41,.335);b.rotation.z=x>0?.1:-.1;f.push(b);add(g,S(.075),skin,x*2.8,2.28,0).scale.x=.55;}
+add(g,new THREE.ConeGeometry(.045,.11,8),skin,0,2.23,.36);
+hero.face.push(add(g,B(.15,.028,.03),lip,0,2.12,.33));
+const cap=add(g,new THREE.SphereGeometry(.405,32,16,0,Math.PI*2,0,Math.PI*.37),hair,0,2.29,-.01);cap.rotation.x=-.35;hero.hair.push(cap);
+for(const [x,y,z,rx,rz] of [[-.2,2.54,.27,2.3,.3],[0,2.57,.3,2.3,0],[.2,2.54,.27,2.3,-.3],[-.28,2.6,0,0,.9],[.28,2.6,0,0,-.9],[0,2.68,.05,.4,0],[-.14,2.66,-.16,-.6,.4],[.14,2.66,-.16,-.6,-.4],[0,2.46,-.35,-2.1,0]]){const c=add(g,new THREE.ConeGeometry(.11,.28,8),hair,x,y,z);c.rotation.set(rx,0,rz);hero.hair.push(c);}
+add(g,C(.14,.16,.2),skin,0,1.98,0);
+add(g,new THREE.TorusGeometry(.2,.05,8,20),white,0,1.95,0).rotation.x=Math.PI/2;
+add(g,C(.385,.385,.14),leather,0,.93,0).scale.z=.66;add(g,B(.17,.13,.05),gold,0,.93,.26);
+for(const [a,x] of [[hero.armL,-.6],[hero.armR,.6]]){a.position.x=x;a.children[0].geometry=new THREE.CapsuleGeometry(.14,.6,6,12);
+add(a,S(.21),cloth,0,0,0);add(a,C(.19,.17,.34),cloth,0,-.17,0);add(a,C(.155,.14,.2),leather,0,-.56,0);add(a,S(.16),skin,0,-.76,0);}
+for(const l of [hero.legL,hero.legR]){l.children[0].geometry=C(.2,.16,.86);add(l,C(.19,.2,.26),leather,0,-.66,0);add(l,B(.34,.16,.52),dark,0,-.78,.07);}
+}
 const seller = makeChar(0x6b2f8f, 0xffd454, false); dress(seller, 0xd8d8d8, "#6b2f8f", "#f1e6cc"); seller.blade.visible = false; seller.g.position.set(-10, 1, 108); seller.g.rotation.y = Math.PI / 2; scene.add(seller.g);
 const nearSeller = () => hero.g.position.distanceTo(seller.g.position) < 7;
 const talk = document.createElement("button"); talk.textContent = "🍎 Falar com o vendedor [F]"; talk.style.cssText = "position:fixed;z-index:8;left:50%;bottom:185px;transform:translateX(-50%);display:none"; talk.onclick = () => openPanel("shop"); document.body.append(talk);
@@ -644,7 +667,7 @@ function updateUI() {
   $("#playerName").textContent = state.name;
   $("#levelText").textContent = "NV. " + state.level;
   $("#xpFill").style.width = clamp(100 * state.xp / need, 0, 100) + "%";
-  $("#xpText").textContent = `${state.xp} / ${need} XP`;
+  $("#xpText").textContent = state.level >= 3250 ? "NÍVEL MÁXIMO" : `${state.xp} / ${need} XP`;
   $("#goldText").textContent = state.gold.toLocaleString("pt-BR");
   $("#hpFill").style.width = clamp(100 * state.hp / state.maxHp, 0, 100) + "%";
   $("#hpText").textContent = `${Math.ceil(state.hp)} / ${state.maxHp}`;
@@ -1330,6 +1353,7 @@ function killEnemy(e, reward) {
     state.kills++; state.gold += 18; state.xp += e.lvl * 400 * (e.boss ? 8 : 1);
     if (e.drop && !state.scytheOwn && Math.random() < 0.01) { state.scytheOwn = true; msg.push("💀 DROP RARO: Foice da Caveira! Veja a mochila"); }
     while (state.level < 3250 && state.xp >= xpNeed()) { state.xp -= xpNeed(); state.level++; state.points += 3; recalcMax(); state.hp = state.maxHp; msg.push("LEVEL UP! +3 PTS"); }
+    if (state.level >= 3250) { state.xp = 0; state.points = 0; }
     if (msg.length) toast(msg.join(" • "));
     save();
 }
@@ -1663,7 +1687,7 @@ function animate(now) {
   const fly = dragonOn || lightOn;
   const hover = !fly && (ball > 0 || (!onGround && !panelOpen && (keys.z || keys.x || keys.c || (thunder && (keys.v || keys.e)))));
   const moving = !panelOpen && !hover && (f || s);
-  const speed = (9.5 + (state.stats.melee - 1) * 0.2) * (dragonOn ? 4.5 : lightOn ? 6 : 1) * (globalThis.running ? 1.7 : 1);
+  const speed = (9.5 + Math.min(4.5, (state.stats.melee - 1) * 0.0015)) * (dragonOn ? 4.5 : lightOn ? 6 : 1) * (globalThis.running ? 1.7 : 1);
   if (moving) {
     const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * speed * dt;
     const dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * speed * dt;
@@ -1958,12 +1982,11 @@ let hunterOn=false;const hunterParts=[];
 {const m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.2}),w=m(0xd9dde2),d=m(0x2b2624),j=m(0x8fa6b0),v=m(0x050505);
 const put=(p,geo,mt,x,y,z)=>{const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);o.castShadow=true;o.visible=false;p.add(o);hunterParts.push(o);return o;},B=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
 put(hero.g,new THREE.SphereGeometry(.5,24,18,Math.PI*.78,Math.PI*1.44),w,0,2.32,0).material.side=THREE.DoubleSide;put(hero.g,new THREE.ConeGeometry(.2,.3,4),w,0,2.78,.22).rotation.x=1.1;
-put(hero.g,new THREE.SphereGeometry(.38,16,12),v,0,2.28,.03);
 put(hero.g,B(.94,1.1,.54),d,0,1.42,0);put(hero.g,B(1,.16,.6),j,0,1.05,0);put(hero.g,B(.16,1.2,.04),w,.14,1.45,.29).rotation.z=-.7;
 for(const x of [-.3,0,.3])put(hero.g,B(.24,.7,.05),x?d:w,x,.62,.28);
 for(const [a,s] of [[hero.armL,-1],[hero.armR,1]]){put(a,new THREE.SphereGeometry(.34,16,10,0,6.3,0,1.7),s<0?d:w,0,.08,0);put(a,B(.48,.42,.5),d,0,-.52,0);put(a,B(.5,.06,.52),j,0,-.45,0);}
 for(const l of [hero.legL,hero.legR])put(l,B(.47,.46,.5),d,0,-.63,0);}
-function setHunter(on){hunterOn=on;hunterParts.forEach(o=>o.visible=on);try{localStorage.setItem("ldm_hunter",on?"1":"");}catch{}}
+function setHunter(on){hunterOn=on;hunterParts.forEach(o=>o.visible=on);hero.skinMat.color.setHex(on?0x050505:0xe8bc92);[...hero.hair,...hero.face].forEach(o=>o.visible=!on);try{localStorage.setItem("ldm_hunter",on?"1":"");}catch{}}
 try{if(localStorage.getItem("ldm_hunter"))setHunter(true);}catch{}
 addEventListener("keydown",e=>{if(e.key==="Control"&&!e.repeat){globalThis.running=!globalThis.running;toast(globalThis.running?"Correndo":"Andando");}});
 try{if(!localStorage.getItem("ldm_r2250")){state.level=2250;state.xp=0;for(const k in state.stats)state.stats[k]=1;state.points=1500;recalcMax();state.hp=state.maxHp;save();localStorage.setItem("ldm_r2250","1");}}catch{}
